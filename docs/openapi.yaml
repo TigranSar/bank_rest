@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: Bank Cards API
+  description: API для управления банковскими картами, пользователями и транзакциями.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер разработки
+
+paths:
+  # --- AUTH ---
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Вход в систему
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Регистрация нового пользователя (Только ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDto'
+      responses:
+        '200':
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+
+  # --- CARDS ---
+  /api/v1/cards:
+    post:
+      tags:
+        - Cards
+      summary: Создание новой карты
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCreateDto'
+      responses:
+        '201':
+          description: Карта создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponseDto'
+    get:
+      tags:
+        - Cards
+      summary: Получение списка моих карт
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список карт пользователя
+
+  /api/v1/cards/transfer:
+    post:
+      tags:
+        - Cards
+      summary: Перевод между своими картами
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionDto'
+      responses:
+        '200':
+          description: Транзакция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+
+  # --- USERS ---
+  /api/v1/users:
+    get:
+      tags:
+        - Users
+      summary: Получение списка всех пользователей (ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список найденных пользователей
+
+  /api/v1/users/{id}:
+    patch:
+      tags:
+        - Users
+      summary: Обновление данных пользователя
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateDto'
+      responses:
+        '200':
+          description: Данные обновлены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponseDto'
+    delete:
+      tags:
+        - Users
+      summary: Удаление пользователя (ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Пользователь удален
+
+  /api/v1/users/{id}/block:
+    patch:
+      tags:
+        - Users
+      summary: Блокировка пользователя
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Пользователь заблокирован
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    LoginDto:
+      type: object
+      properties:
+        email: { type: string, example: "admin@bank.com" }
+        password: { type: string, example: "12345" }
+
+    RegisterDto:
+      type: object
+      properties:
+        fullName: { type: string, example: "Иван Иванов" }
+        email: { type: string, example: "ivan@mail.ru" }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      properties:
+        jwt: { type: string }
+
+    CardCreateDto:
+      type: object
+      properties:
+        userId: { type: integer, example: 1 }
+
+    CardResponseDto:
+      type: object
+      properties:
+        id: { type: integer }
+        cardNumber: { type: string, example: "1234567890123456" }
+
+    UserResponseDto:
+      type: object
+      properties:
+        id: { type: integer }
+        fullName: { type: string, example: "Иван Иванов" }
+
+    UserUpdateDto:
+      type: object
+      properties:
+        fullName: { type: string, example: "Иван Петров" }
+
+    TransactionDto:
+      type: object
+      properties:
+        fromCard: { type: string }
+        toCard: { type: string }
+        amount: { type: number }
+
+    TransactionResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        amount: { type: number }
+        status: { type: string, example: "SUCCESS" }
+        createdAt: { type: string, format: date-time }
